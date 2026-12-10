@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.0 — 10 December 2026
+
+- **Tuning note.** A new row under Volume: **Play A** sounds a steady A to tune to by ear, like a tuning fork, until you tap **Stop A**. It plays with or without the click, at the volume slider's level (11 makes only the click louder).
+- **− and +** move the reference pitch 1 Hz at a time, from 415 (baroque) to 466; A440 is the default and 442 is common for orchestras. Remembered on this device (`bs-pitch`).
+- The note stops when you leave the page. Help has a new Tuning Note section, and the checks cover it.
+
 ## 1.8.0 — 14 November 2026
 
 - **A short welcome, on the first visit.** Two screens, in the same style as Help and About:

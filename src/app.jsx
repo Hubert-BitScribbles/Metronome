@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 
-const VERSION = '1.8.0';
+const VERSION = '1.9.0';
 
 // ── Icons ───────────────────────────────────────────────────────
 const svgProps = (size) => ({ width:size, height:size, viewBox:'0 0 24 24', fill:'none', stroke:'currentColor', strokeWidth:2, strokeLinecap:'round', strokeLinejoin:'round', 'aria-hidden':true, focusable:'false' });
@@ -173,6 +173,33 @@ const loudClick = (ctx, dest, time, accent) => {
     const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3000; bp.Q.value = 1.5;
     const ng = ctx.createGain(); ng.gain.setValueAtTime(0.8 * v, time); ng.gain.exponentialRampToValueAtTime(0.001, time + 0.012);
     noise.connect(bp); bp.connect(ng); ng.connect(dest); noise.start(time); noise.stop(time + 0.012);
+};
+
+// Tuning note: a steady A for tuning by ear, like a tuning fork. A sine with a little of its
+// 2nd and 3rd harmonics, so a phone's small speaker can sound it (the pitch you hear is still A).
+// Plays through the volume path, so the slider sets its level too.
+const PITCH_MIN = 415, PITCH_MAX = 466, PITCH_DEFAULT = 440;   // 415 baroque … 466, a semitone above 440
+const clampPitch = (v) => Math.max(PITCH_MIN, Math.min(PITCH_MAX, Math.round(v)));
+const startTone = (ctx, dest, hz) => {
+    const g = ctx.createGain(), now = ctx.currentTime;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(1, now + 0.04);
+    g.connect(dest);
+    const oscs = [[1, 0.17], [2, 0.05], [3, 0.02]].map(([n, level]) => {
+        const o = ctx.createOscillator(); o.frequency.value = hz * n;
+        const og = ctx.createGain(); og.gain.value = level;
+        o.connect(og); og.connect(g); o.start(now);
+        return [o, n];
+    });
+    return {
+        setPitch: (f) => oscs.forEach(([o, n]) => o.frequency.setTargetAtTime(f * n, ctx.currentTime, 0.01)),
+        stop: () => {
+            const t = ctx.currentTime;
+            g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+            oscs.forEach(([o]) => o.stop(t + 0.15));
+        },
+    };
 };
 
 // ── Welcome: what it is and where things are; then, in a browser tab, how to install it ──
@@ -499,6 +526,9 @@ const Metronome = () => {
     const [accentBeat, setAccentBeat]   = useState(() => store.get('bs-accent') === 'true');
     const [upToEleven, setUpToEleven]   = useState(() => store.get('bs-eleven') === 'true');
     const [volume, setVolume]           = useState(() => { const v = parseFloat(store.get('bs-volume')); return v >= 1 && v <= 10 ? v : 7; });
+    const [pitch, setPitch]             = useState(() => { const v = parseInt(store.get('bs-pitch'), 10); return v >= PITCH_MIN && v <= PITCH_MAX ? v : PITCH_DEFAULT; });
+    const [toneOn, setToneOn]           = useState(false);
+    const toneRef      = useRef(null);
 
     const audioCtx     = useRef(null);
     const nextNote     = useRef(0);
@@ -595,6 +625,26 @@ const Metronome = () => {
             stop();
         }
     };
+
+    // ── Tuning note: tap to sound A, tap again to stop ──
+    const stopTone = () => { if (toneRef.current) { toneRef.current.stop(); toneRef.current = null; } setToneOn(false); };
+    const toggleTone = () => {
+        if (toneRef.current) return stopTone();
+        initAudio();
+        toneRef.current = startTone(audioCtx.current, buses.current.volume, pitch);
+        setToneOn(true);
+    };
+    const changePitch = (v) => {
+        const f = clampPitch(v);
+        setPitch(f); store.set('bs-pitch', String(f));
+        if (toneRef.current) toneRef.current.setPitch(f);
+    };
+    // A held note shouldn't carry on when you leave the page
+    useEffect(() => {
+        const onHide = () => { if (document.visibilityState === 'hidden') stopTone(); };
+        document.addEventListener('visibilitychange', onHide);
+        return () => document.removeEventListener('visibilitychange', onHide);
+    }, []);
 
     // ── Keep the screen awake while playing ──
     const keepAwake = async () => {
@@ -864,6 +914,27 @@ const Metronome = () => {
                             </div>
                         </div>
                     </div>
+
+                    {/* Tuning note: a steady A to tune by ear; − and + move the reference pitch */}
+                    <div role="group" aria-labelledby="tune-label" style={{ borderTop:'1px solid ' + t.divider, marginTop:12, paddingTop:10 }}>
+                        <div id="tune-label" style={{ fontFamily:MONO, fontSize:10, letterSpacing:'0.12em', textTransform:'uppercase', color:t.label, textAlign:'center', marginBottom:8 }}>Tuning Note</div>
+                        <div style={{ display:'grid', gridTemplateColumns:'1.6fr 44px 1fr 44px', gap:7, alignItems:'center' }}>
+                            <button onClick={toggleTone} aria-pressed={toneOn}
+                                style={{ ...gBtn({ fontFamily:GROTESK, fontWeight:700, fontSize:14, height:44, padding:0, display:'flex', alignItems:'center', justifyContent:'center', gap:7 }),
+                                    background: toneOn ? 'rgba(22,179,163,0.15)' : t.btnBg,
+                                    borderColor: toneOn ? TEAL : t.btnBorder,
+                                }}>
+                                {toneOn ? <><Pause size={14}/>Stop A</> : <><Play size={14}/>Play A</>}
+                            </button>
+                            <button aria-label="Lower the pitch by 1 Hz" onClick={() => press('p-', () => changePitch(pitch - 1))} disabled={pitch <= PITCH_MIN}
+                                className={pressedBtn==='p-' ? 'btn-press' : ''} style={gBtn({ fontFamily:MONO, fontSize:15, height:44, padding:0, opacity: pitch <= PITCH_MIN ? 0.45 : 1 })}>−</button>
+                            <div aria-live="polite" style={{ textAlign:'center', fontFamily:MONO, fontSize:13, color:t.text, fontVariantNumeric:'tabular-nums' }}>
+                                {pitch}<span style={{ color:t.textMid }}> Hz</span>
+                            </div>
+                            <button aria-label="Raise the pitch by 1 Hz" onClick={() => press('p+', () => changePitch(pitch + 1))} disabled={pitch >= PITCH_MAX}
+                                className={pressedBtn==='p+' ? 'btn-press' : ''} style={gBtn({ fontFamily:MONO, fontSize:15, height:44, padding:0, opacity: pitch >= PITCH_MAX ? 0.45 : 1 })}>+</button>
+                        </div>
+                    </div>
                 </div>
 
                 {/* Version */}
@@ -885,6 +956,10 @@ const Metronome = () => {
                 <Section t={t} title="Volume, and Eleven 🎸">
                     <P>Slide to set the click against your music: 7 is the standard click, 10 the loudest regular setting, 1 quiet enough for late-night practice. Your phone's volume still sets the overall level.</P>
                     <P last>For a loud band, tap <b>11</b>: a brighter, longer click, nearly twice as loud as 10 (and over three times as loud as the standard click at 7). Named for Spinal Tap's famous amp. Why 11? It's one louder. Moving the slider goes back to it. Both are remembered on this device.</P>
+                </Section>
+                <Section t={t} title="Tuning Note">
+                    <P>Tap <b>Play A</b> for a steady A to tune to by ear, like a tuning fork. Tap again to stop. It plays with or without the click, at the volume you've set.</P>
+                    <P last>It's A440, the usual concert pitch. Use − and + to match your group: many orchestras tune to 442, and baroque players to 415. Remembered on this device.</P>
                 </Section>
                 <Section t={t} title="No Sound on iPhone?">
                     <P>Turn the volume up with the side buttons. On recent iPhones the click plays even with the silent switch on; on older iOS versions, switch silent mode off.</P>

@@ -68,6 +68,15 @@ with sync_playwright() as p:
     sw = pg.get_by_role("switch", name="ACCENT BEAT ONE"); sw.focus(); pg.keyboard.press("Enter")
     print('accent switch via keyboard ->', sw.get_attribute("aria-checked"))
 
+    # Tuning note: plays and stops, − and + move the pitch, and it's remembered
+    pg.get_by_role("button", name="Play A").click(); pg.wait_for_timeout(200)
+    up = pg.get_by_role("button", name="Raise the pitch by 1 Hz"); up.click(); up.click()
+    print('tuning note -> playing:', pg.get_by_role("button", name="Stop A").get_attribute("aria-pressed"),
+          '| pitch:', pg.evaluate("localStorage.getItem('bs-pitch')"), '(expect 442)')
+    pg.get_by_role("button", name="Lower the pitch by 1 Hz").click(); pg.get_by_role("button", name="Lower the pitch by 1 Hz").click()
+    pg.get_by_role("button", name="Stop A").click()
+    print('tuning note -> stopped:', pg.get_by_role("button", name="Play A").count() == 1, '| back to', pg.evaluate("localStorage.getItem('bs-pitch')"))
+
     pg.get_by_role("button", name="Switch to light mode").click(); pg.wait_for_timeout(500)
     pg.screenshot(path=S + "/v-light.png"); audit(pg, 'light')
     print('theme-color light:', pg.eval_on_selector('meta[name="theme-color"]', 'm=>m.content'))
