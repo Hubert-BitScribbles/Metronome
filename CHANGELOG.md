@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.0 — 29 December 2026
+
+- **Share Metronome, first in About.** One tap opens the device's share sheet with a short line and the app's address; where there's no share sheet, the link is copied.
+- **Show a code**, under it: the address as a QR code for a student or bandmate beside you, with Copy link. Always dark on white, so any camera can read it.
+- **Links have a preview.** A link sent to someone now shows a picture, the name and a line about the app (`share.png`).
+- **"A steady, good-looking metronome" is gone** (Hugh doesn't like it) from About, the page's description and the README. The line for sharing is "No ads, no sign-up, just a good click."
+
 ## 1.9.0 — 10 December 2026
 
 - **Tuning note.** A new row under Volume: **Play A** sounds a steady A to tune to by ear, like a tuning fork, until you tap **Stop A**. It plays with or without the click, at the volume slider's level (11 makes only the click louder).

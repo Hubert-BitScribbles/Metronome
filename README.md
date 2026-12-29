@@ -1,6 +1,6 @@
 # Metronome
 
-A steady, good-looking metronome by bitScribbles: 40–240 BPM, tap tempo, five time signatures, accent on beat one, light and dark modes. Free, no ads, works offline.
+A metronome by bitScribbles, with no ads, no sign-up and just a good click: 40–240 BPM, tap tempo, five time signatures, accent on beat one, light and dark modes. Free, and works offline.
 
 Live at **https://metronome.bitscribbles.com**, a Cloudflare Worker that serves this repository's files as they are from `main` — there is no build step on Cloudflare.
 
@@ -15,6 +15,7 @@ Live at **https://metronome.bitscribbles.com**, a Cloudflare Worker that serves 
 | `fonts/` | Self-hosted Space Grotesk, Inter, JetBrains Mono and Caveat (SIL OFL, `fonts/OFL.txt`) |
 | `licenses.txt` | Written by `npm run build`: every open-source package in `app.js` with its full licence, and the fonts' licence. Linked from About → Credits. |
 | `manifest.json`, `*.png` | Install details and icons |
+| `share.png` | The picture a link to Metronome shows when it's sent to someone (the `og:` lines in `index.html`). Never cached offline. |
 | `clips/` | The iPhone install clips (Safari and Chrome) and their stills, shown in the welcome. Never cached offline (`sw.js` skips them). From the "Metronome Install Clips" artifact; how to show them: `claude/platform/install-clips/README.md` in the Project. |
 | `design/` | Icon source (`metronome-icon.svg`) and `make-icons.py`, which rebuilds every icon size |
 | `build/` | Build tools (esbuild, React, axe-core). Kept out of the repo root so Cloudflare serves the site as plain files. |
