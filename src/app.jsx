@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 
-const VERSION = '1.9.0';
+const VERSION = '1.10.0';
 
 // ── Icons ───────────────────────────────────────────────────────
 const svgProps = (size) => ({ width:size, height:size, viewBox:'0 0 24 24', fill:'none', stroke:'currentColor', strokeWidth:2, strokeLinecap:'round', strokeLinejoin:'round', 'aria-hidden':true, focusable:'false' });
@@ -375,6 +375,82 @@ function Toggle({ on, onToggle, label, t }) {
     );
 }
 
+// Share Metronome (1.10.0), first in About. It sends the app's address and one line, nothing else.
+const APP_URL  = 'https://metronome.bitscribbles.com';   // the live address, also from a test copy
+const APP_HOST = APP_URL.replace('https://', '');
+// APP_URL as a QR code (error correction M), drawn once with the npm package "qrcode": the address never changes. One unit = one square.
+const QR_SIZE = 29;
+const QR_PATH = 'M0 0h7v1h-7zM11 0h5v1h-5zM18 0h3v1h-3zM22 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM10 1h9v1h-9zM20 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h1v1h-1zM13 2h1v1h-1zM15 2h1v1h-1zM19 2h1v1h-1zM22 2h1v1h-1zM24 2h3v1h-3zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h1v1h-1zM11 3h2v1h-2zM14 3h2v1h-2zM17 3h1v1h-1zM20 3h1v1h-1zM22 3h1v1h-1zM24 3h3v1h-3zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h2v1h-2zM15 4h2v1h-2zM19 4h2v1h-2zM22 4h1v1h-1zM24 4h3v1h-3zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h2v1h-2zM12 5h1v1h-1zM17 5h2v1h-2zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h7v1h-7zM8 7h1v1h-1zM11 7h2v1h-2zM14 7h1v1h-1zM16 7h1v1h-1zM18 7h1v1h-1zM20 7h1v1h-1zM0 8h1v1h-1zM2 8h5v1h-5zM9 8h2v1h-2zM17 8h1v1h-1zM20 8h1v1h-1zM22 8h5v1h-5zM4 9h1v1h-1zM8 9h1v1h-1zM12 9h4v1h-4zM17 9h8v1h-8zM28 9h1v1h-1zM3 10h1v1h-1zM5 10h2v1h-2zM8 10h2v1h-2zM11 10h1v1h-1zM13 10h4v1h-4zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM0 11h1v1h-1zM4 11h1v1h-1zM7 11h1v1h-1zM11 11h3v1h-3zM15 11h2v1h-2zM22 11h1v1h-1zM24 11h2v1h-2zM27 11h1v1h-1zM0 12h1v1h-1zM3 12h2v1h-2zM6 12h6v1h-6zM14 12h1v1h-1zM17 12h1v1h-1zM19 12h1v1h-1zM23 12h1v1h-1zM25 12h2v1h-2zM0 13h1v1h-1zM2 13h4v1h-4zM7 13h3v1h-3zM12 13h1v1h-1zM16 13h1v1h-1zM18 13h7v1h-7zM28 13h1v1h-1zM0 14h1v1h-1zM4 14h1v1h-1zM6 14h2v1h-2zM9 14h3v1h-3zM15 14h4v1h-4zM22 14h1v1h-1zM24 14h3v1h-3zM2 15h2v1h-2zM9 15h1v1h-1zM11 15h1v1h-1zM14 15h1v1h-1zM16 15h1v1h-1zM18 15h2v1h-2zM21 15h4v1h-4zM27 15h1v1h-1zM0 16h5v1h-5zM6 16h2v1h-2zM9 16h2v1h-2zM12 16h1v1h-1zM17 16h1v1h-1zM23 16h1v1h-1zM25 16h2v1h-2zM0 17h2v1h-2zM3 17h2v1h-2zM7 17h1v1h-1zM9 17h2v1h-2zM12 17h3v1h-3zM16 17h1v1h-1zM18 17h7v1h-7zM26 17h1v1h-1zM28 17h1v1h-1zM0 18h1v1h-1zM3 18h5v1h-5zM11 18h8v1h-8zM22 18h3v1h-3zM26 18h1v1h-1zM0 19h1v1h-1zM4 19h1v1h-1zM7 19h1v1h-1zM9 19h3v1h-3zM13 19h1v1h-1zM18 19h3v1h-3zM22 19h3v1h-3zM27 19h1v1h-1zM0 20h1v1h-1zM2 20h1v1h-1zM4 20h3v1h-3zM8 20h1v1h-1zM10 20h2v1h-2zM14 20h2v1h-2zM17 20h1v1h-1zM19 20h6v1h-6zM26 20h3v1h-3zM8 21h2v1h-2zM11 21h1v1h-1zM16 21h3v1h-3zM20 21h1v1h-1zM24 21h5v1h-5zM0 22h7v1h-7zM9 22h4v1h-4zM15 22h1v1h-1zM19 22h2v1h-2zM22 22h1v1h-1zM24 22h3v1h-3zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h5v1h-5zM14 23h1v1h-1zM16 23h1v1h-1zM18 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM27 23h2v1h-2zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM8 24h3v1h-3zM17 24h1v1h-1zM20 24h5v1h-5zM26 24h2v1h-2zM0 25h1v1h-1zM2 25h3v1h-3zM6 25h1v1h-1zM8 25h1v1h-1zM14 25h1v1h-1zM18 25h2v1h-2zM25 25h4v1h-4zM0 26h1v1h-1zM2 26h3v1h-3zM6 26h1v1h-1zM8 26h2v1h-2zM13 26h1v1h-1zM15 26h2v1h-2zM19 26h1v1h-1zM21 26h7v1h-7zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h1v1h-1zM12 27h3v1h-3zM20 27h1v1h-1zM22 27h4v1h-4zM27 27h1v1h-1zM0 28h7v1h-7zM8 28h1v1h-1zM10 28h1v1h-1zM14 28h4v1h-4zM19 28h1v1h-1zM23 28h1v1h-1zM26 28h1v1h-1z';
+
+async function copyLink() {
+    try { await navigator.clipboard.writeText(APP_URL); return true; } catch { return false; }
+}
+
+// The device's share sheet; where there's none (or it fails), the link is copied instead
+async function shareApp() {
+    if (typeof navigator.share === 'function') {
+        try {
+            await navigator.share({ title:'Metronome', text:'Metronome: no ads, no sign-up, just a good click.', url:APP_URL });
+            return 'shared';
+        } catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; }
+    }
+    return (await copyLink()) ? 'copied' : 'failed';
+}
+
+function ShareCard({ onCode, t }) {
+    const [status, setStatus] = useState('');
+    const share = async () => {
+        setStatus('');
+        const r = await shareApp();
+        if (r === 'copied') setStatus('Link copied.');
+        if (r === 'failed') onCode();          // the address is there to copy by hand
+    };
+    const row = { display:'flex', alignItems:'center', gap:14, width:'100%', minHeight:56, boxSizing:'border-box', padding:'10px 16px', background:'none', border:'none', textAlign:'left', cursor:'pointer', color:t.text, fontFamily:INTER, fontSize:13, lineHeight:1.45 };
+    const icon = (d) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke={t.link} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink:0 }}><path d={d}/></svg>;
+    const words = (title, sub) => <span style={{ flex:1, minWidth:0 }}><span style={{ display:'block', fontFamily:GROTESK, fontWeight:700, fontSize:15 }}>{title}</span><span style={{ display:'block', color:t.textMid }}>{sub}</span></span>;
+    return (
+        <div style={{ border:'1px solid ' + t.cardBorder, borderRadius:16, background:t.btnBg, marginBottom:22, padding:'4px 0' }}>
+            <button type="button" className="plain" style={row} onClick={share}>
+                {icon('M12 15V3.5M7.8 7.4 12 3.2l4.2 4.2M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7a1.5 1.5 0 0 0-1.5-1.5H16')}
+                {words('Share Metronome', 'Sends a link to the app')}
+            </button>
+            <div role="status" style={{ padding: status ? '0 16px 10px 52px' : 0, fontSize:13, color:t.text }}>{status}</div>
+            <div style={{ height:1, background:t.divider, margin:'0 16px' }}/>
+            <button type="button" className="plain" style={row} onClick={onCode}>
+                {icon('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2')}
+                {words('Show a code', 'For someone beside you to scan')}
+                <span aria-hidden="true" style={{ color:t.textMid, fontSize:18 }}>›</span>
+            </button>
+        </div>
+    );
+}
+
+function ShareCode({ onDone, t }) {
+    const [status, setStatus] = useState('');
+    const addr = useRef(null);
+    const copy = async () => {
+        if (await copyLink()) { setStatus('Link copied.'); return; }
+        if (addr.current) window.getSelection().selectAllChildren(addr.current);
+        setStatus('Selected. Copy it from the menu.');
+    };
+    const btn = { flex:'1 1 8em', minHeight:46, borderRadius:999, cursor:'pointer', fontFamily:INTER, fontWeight:600, fontSize:14, border:'1px solid ' + t.btnBorder, background:'none', color:t.text };
+    return (
+        <div style={{ textAlign:'center' }}>
+            <P>Point a phone's camera at this</P>
+            {/* Always dark on white, in both themes, so any camera can read it */}
+            <div style={{ boxSizing:'border-box', width:'min(240px, 100%)', margin:'12px auto 0', padding:24, borderRadius:16, background:'#fff', border:'1px solid ' + t.cardBorder }}>
+                <svg viewBox={`0 0 ${QR_SIZE} ${QR_SIZE}`} role="img" aria-label={'QR code for ' + APP_HOST} shapeRendering="crispEdges" style={{ display:'block', width:'100%' }}><path d={QR_PATH} fill={INK}/></svg>
+            </div>
+            <div ref={addr} style={{ fontFamily:MONO, fontSize:12, margin:'14px 0 0', color:t.textMid, overflowWrap:'anywhere', userSelect:'all', WebkitUserSelect:'all' }}>{APP_HOST}</div>
+            <div role="status" style={{ marginTop: status ? 6 : 0, fontSize:13, color:t.text }}>{status}</div>
+            <div style={{ display:'flex', flexWrap:'wrap', gap:10, marginTop:18 }}>
+                <button type="button" className="plain" style={btn} onClick={copy}>Copy link</button>
+                <button type="button" className="plain" style={{ ...btn, background:TEAL, borderColor:TEAL, color:INK }} onClick={onDone}>Done</button>
+            </div>
+        </div>
+    );
+}
+
 // The welcome: 1 — what Metronome is and where everything is; 2 — how to install it on this device
 function Welcome({ open, screen, setScreen, onClose, t, dark }) {
     const installed = isInstalled();
@@ -521,6 +597,8 @@ const Metronome = () => {
     const [audioReady, setAudioReady]   = useState(false);
     const [showHelp, setShowHelp]       = useState(false);
     const [showAbout, setShowAbout]     = useState(false);
+    const [showCode, setShowCode]       = useState(false);   // Share → Show a code: takes About's place, and closing it goes back there
+    const closeCode = () => { setShowCode(false); setShowAbout(true); };
     const [welcome, setWelcome]         = useState({ open:false, screen:1 });
     const [pressedBtn, setPressedBtn]   = useState(null);
     const [accentBeat, setAccentBeat]   = useState(() => store.get('bs-accent') === 'true');
@@ -554,7 +632,7 @@ const Metronome = () => {
     }, [timeSig]);
     useEffect(() => { accentRef.current = accentBeat; }, [accentBeat]);
     useEffect(() => { elevenRef.current = upToEleven; }, [upToEleven]);
-    useEffect(() => { modalOpen.current = showHelp || showAbout || welcome.open; }, [showHelp, showAbout, welcome.open]);
+    useEffect(() => { modalOpen.current = showHelp || showAbout || showCode || welcome.open; }, [showHelp, showAbout, showCode, welcome.open]);
     // First visit (or ?welcome): the welcome, once
     useEffect(() => {
         if (FORCE_WELCOME || (!USED_BEFORE && !store.get('bs-welcomed'))) {
@@ -985,7 +1063,8 @@ const Metronome = () => {
                 onClose={closeWelcome} t={t} dark={dark}/>
 
             <Modal isOpen={showAbout} onClose={() => setShowAbout(false)} title="About" t={t}>
-                <Section t={t} title={'Metronome ' + VERSION}>A steady, good-looking metronome. Clicks are scheduled ahead with your browser's Web Audio clock, so the beat stays even when the screen is busy.</Section>
+                <ShareCard t={t} onCode={() => { setShowAbout(false); setShowCode(true); }}/>
+                <Section t={t} title={'Metronome ' + VERSION}>Clicks are scheduled ahead with your browser's Web Audio clock, so the beat stays even when the screen is busy.</Section>
                 <Section t={t} title="Made by bitScribbles™">
                     <P>Small apps, carefully made. Every app starts as a scribble.</P>
                     <P>This one started as a challenge from musician friends: make a metronome that doesn't suck. No ads, no sign-up, no silly fees, just a good click.</P>
@@ -1012,6 +1091,9 @@ const Metronome = () => {
                 <div style={{ borderTop:'1px solid ' + t.divider, paddingTop:14, textAlign:'center', fontFamily:MONO, fontSize:10, letterSpacing:'0.08em', color:t.textMid }}>
                     {'/* made with ♪ for musicians everywhere */'}
                 </div>
+            </Modal>
+            <Modal isOpen={showCode} onClose={closeCode} title="Share Metronome" closeLabel="Back to About" t={t}>
+                <ShareCode t={t} onDone={closeCode}/>
             </Modal>
         </main>
     );
