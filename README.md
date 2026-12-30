@@ -10,6 +10,7 @@ Live at **https://metronome.bitscribbles.com**, a Cloudflare Worker that serves 
 |---|---|
 | `index.html` | The page: fonts, styles, loads `app.js`, registers the service worker |
 | `src/app.jsx` | **The app's source** (React). Edit this. |
+| `src/count.js` | The monthly count: what it sends, and where it asks first. Tests: `node --test checks/count.test.mjs` |
 | `app.js` | Built from `src/app.jsx` — the file browsers actually run. Commit it with every change. |
 | `sw.js` | Service worker: saves the app so it opens offline (network first, saved copy as fallback) |
 | `fonts/` | Self-hosted Space Grotesk, Inter, JetBrains Mono and Caveat (SIL OFL, `fonts/OFL.txt`) |

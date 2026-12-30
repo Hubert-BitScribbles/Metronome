@@ -19,7 +19,7 @@ INIT = """
 window.__wake=0; window.__wakeReleased=0;
 Object.defineProperty(navigator,'wakeLock',{value:{request:async()=>{window.__wake++;const t=new EventTarget();t.release=async()=>{window.__wakeReleased++;t.dispatchEvent(new Event('release'))};return t;}}});
 Object.defineProperty(navigator,'audioSession',{value:{type:'auto'}});
-try { localStorage.setItem('bs-welcomed','1'); } catch (e) {}   // the main checks start past the welcome
+try { localStorage.setItem('bs-welcomed','1'); localStorage.setItem('bs-count','off'); } catch (e) {}   // the main checks start past the welcome
 """
 # The welcome's own checks: fresh contexts with real device user agents
 UA = {
@@ -202,6 +202,43 @@ with sync_playwright() as p:
     q.get_by_role("button", name="Next").click(); q.wait_for_timeout(300)
     r = q.get_by_role("button", name="Skip").bounding_box()
     print('sideways: Skip on screen:', r['y'] >= 0 and r['y'] + r['height'] <= 350); c.close()
+
+    # The monthly count, at the real address with a stand-in for Float
+    import json, mimetypes
+    for zone, ask in (("America/Vancouver", False), ("Europe/Paris", True)):
+        c = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, timezone_id=zone, service_workers="block")
+        sent = []; answer = [503]
+        def site(route):
+            path = route.request.url.split("bitscribbles.com/")[1].split("?")[0] or "index.html"
+            f = os.path.join(ROOT, path)
+            route.fulfill(path=f, content_type=mimetypes.guess_type(f)[0]) if os.path.isfile(f) else route.fulfill(status=404)
+        def count(route):
+            cors = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type"}
+            if route.request.method == "OPTIONS": return route.fulfill(status=204, headers=cors)
+            sent.append(json.loads(route.request.post_data)); route.fulfill(status=answer[0], headers=cors)
+        c.route("https://metronome.bitscribbles.com/**", site); c.route("https://sync.bitscribbles.com/**", count)
+        q = c.new_page(); q.clock.install(time="2027-02-03T20:00:00Z")
+        def load(day=None):
+            if day: q.clock.set_system_time(day + "T20:00:00Z")
+            q.goto("https://metronome.bitscribbles.com/"); q.clock.run_for(1000); q.wait_for_timeout(300)
+        load(); print(zone, 'the card waits for the welcome:', q.locator("#count-title").count() == 0)
+        q.get_by_role("button", name="Next").click(); q.clock.run_for(500); q.get_by_role("button", name="Skip").click(); q.clock.run_for(500)
+        card = q.locator("section[aria-labelledby=count-title]")
+        print('  card shows:', card.count() == 1, '| nothing sent:', sent == [])
+        q.screenshot(path=S + f"/count-{'ask' if ask else 'tell'}.png"); audit(q, '  count card')
+        load(); print('  same day, opened again: nothing sent:', sent == [])
+        load("2027-02-04")
+        print('  next day, unanswered:', sent == [] if ask else sent == [{"app": "metronome", "zone": zone, "first": True}])
+        if ask: q.get_by_role("button", name="Count me in").click(); q.wait_for_timeout(300); print('  yes sends one:', len(sent) == 1)
+        else: q.get_by_role("button", name="OK", exact=True).click(); q.wait_for_timeout(300)
+        load(); print('  refused (503): not tried again that day:', len(sent) == 1, '| card gone:', card.count() == 0)
+        answer[0] = 201; load("2027-02-05"); load("2027-02-06"); print('  another day, then once a month:', len(sent) == 2 and sent[1]["first"])
+        load("2027-03-01"); print('  next month, not new:', len(sent) == 3 and sent[2]["first"] is False)
+        q.get_by_role("button", name="About").click(); q.clock.run_for(500)
+        sw = q.get_by_role("switch", name="COUNT THIS DEVICE"); sw.scroll_into_view_if_needed(); q.wait_for_timeout(200)
+        q.screenshot(path=S + f"/count-about-{'ask' if ask else 'tell'}.png"); audit(q, '  About')
+        sw.click(); print('  switched off:', sw.get_attribute("aria-checked") == "false"); load("2027-04-01"); print('  off sends nothing:', len(sent) == 3)
+        c.close()
 
     print('errors:', errs)
     b.close()
