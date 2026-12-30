@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.0 — unreleased
+
+- **Metronome counts that it's used.** Once a month, each device adds one to a total kept by Float (`sync.bitscribbles.com`): how many devices, how many new, and in which countries. It sends the app's name, the time zone (only its country is kept) and whether it's the first time. No id, and nothing about the person or what they play.
+- **A card says so first**, with OK and Don't count me; nothing is sent on the day it's first shown unless someone taps OK. **In Europe it asks first**, as it does when the place isn't known or the browser asks sites not to share (Global Privacy Control).
+- **The switch is in About**, under Private by Design, whose words changed to match.
+
 ## 1.10.0 — 29 December 2026
 
 - **Share Metronome, first in About.** One tap opens the device's share sheet with a short line and the app's address; where there's no share sheet, the link is copied.

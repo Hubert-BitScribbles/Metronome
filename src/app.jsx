@@ -2,8 +2,9 @@
 // Edit this file, then build it into ../app.js (see README.md). The browser runs app.js.
 import React, { useState, useRef, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
+import { makeCounter } from './count.js';
 
-const VERSION = '1.10.0';
+const VERSION = '1.11.0';
 
 // ── Icons ───────────────────────────────────────────────────────
 const svgProps = (size) => ({ width:size, height:size, viewBox:'0 0 24 24', fill:'none', stroke:'currentColor', strokeWidth:2, strokeLinecap:'round', strokeLinejoin:'round', 'aria-hidden':true, focusable:'false' });
@@ -298,6 +299,7 @@ function installGuide(d, offer, safari) {
 // First visit only. People who used Metronome before this version already know it: any saved setting
 // (bs-sig is saved on every visit since 1.6.0) means they've been here. Read before the app saves anything.
 const USED_BEFORE = ['bs-sig', 'bs-theme', 'bs-volume', 'bs-accent', 'bs-eleven', 'metronome-presets'].some((k) => store.get(k) !== null);
+const counter = makeCounter(store, USED_BEFORE);
 const FORCE_WELCOME = /[?&]welcome\b/.test(location.search);   // ?welcome shows it again, for trying it out
 
 // ── Components ──────────────────────────────────────────────────
@@ -372,6 +374,27 @@ function Toggle({ on, onToggle, label, t }) {
             </span>
             <span style={{ fontFamily:MONO, fontSize:11, letterSpacing:'0.06em', color: on ? t.text : t.textMid, transition:'color 0.2s' }}>{label}</span>
         </button>
+    );
+}
+
+// The count's card, on the main screen until it's answered. See count.js.
+function CountCard({ kind, onChoose, t }) {
+    useEffect(() => { counter.told(); }, []);
+    const btn = (main) => ({ minHeight:44, padding:'9px 16px', borderRadius:999, cursor:'pointer', fontFamily:INTER, fontWeight:600, fontSize:13,
+        background: main ? TEAL : 'none', color: main ? INK : t.text, border: '1px solid ' + (main ? TEAL : t.btnBorder) });
+    return (
+        <section aria-labelledby="count-title" style={{ background:t.cardBg, border:'1px solid ' + t.cardBorder, borderRadius:20, boxShadow:t.cardShadow, padding:'16px 20px', marginBottom:12, color:t.text, fontSize:14, lineHeight:1.5 }}>
+            <h2 id="count-title" style={{ margin:'0 0 4px', fontFamily:GROTESK, fontWeight:700, fontSize:17 }}>{kind === 'ask' ? 'Can we count this device?' : 'We count devices, not people'}</h2>
+            <p style={{ margin:'0 0 12px' }}>
+                {kind === 'ask'
+                    ? 'We’d like to know how many devices use Metronome, and in which countries. If you say yes, this one adds one to the total once a month. Nothing about you or what you play.'
+                    : 'Once a month, this device adds one to a total, so we know how many use Metronome and in which countries. Nothing about you or what you play. You can change this in About.'}
+            </p>
+            <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
+                <button type="button" onClick={() => onChoose(true)} style={btn(kind !== 'ask')}>{kind === 'ask' ? 'Count me in' : 'OK'}</button>
+                <button type="button" onClick={() => onChoose(false)} style={btn(false)}>{kind === 'ask' ? 'No thanks' : 'Don’t count me'}</button>
+            </div>
+        </section>
     );
 }
 
@@ -600,6 +623,8 @@ const Metronome = () => {
     const [showCode, setShowCode]       = useState(false);   // Share → Show a code: takes About's place, and closing it goes back there
     const closeCode = () => { setShowCode(false); setShowAbout(true); };
     const [welcome, setWelcome]         = useState({ open:false, screen:1 });
+    const [countCard, setCountCard]     = useState(counter.card);
+    const [countOn, setCountOn]         = useState(counter.isOn);
     const [pressedBtn, setPressedBtn]   = useState(null);
     const [accentBeat, setAccentBeat]   = useState(() => store.get('bs-accent') === 'true');
     const [upToEleven, setUpToEleven]   = useState(() => store.get('bs-eleven') === 'true');
@@ -633,6 +658,14 @@ const Metronome = () => {
     useEffect(() => { accentRef.current = accentBeat; }, [accentBeat]);
     useEffect(() => { elevenRef.current = upToEleven; }, [upToEleven]);
     useEffect(() => { modalOpen.current = showHelp || showAbout || showCode || welcome.open; }, [showHelp, showAbout, showCode, welcome.open]);
+    // Once a month, one more for the total (count.js), if it's on
+    useEffect(() => {
+        const go = () => { if (document.visibilityState === 'visible') counter.run(); };
+        go();
+        document.addEventListener('visibilitychange', go);
+        return () => document.removeEventListener('visibilitychange', go);
+    }, []);
+    const chooseCount = (on) => { counter.choose(on); setCountCard(null); setCountOn(counter.isOn()); };
     // First visit (or ?welcome): the welcome, once
     useEffect(() => {
         if (FORCE_WELCOME || (!USED_BEFORE && !store.get('bs-welcomed'))) {
@@ -640,6 +673,7 @@ const Metronome = () => {
             return () => clearTimeout(id);
         }
     }, []);
+    const welcomed = USED_BEFORE || !!store.get('bs-welcomed');   // the count's card waits for the welcome
     const closeWelcome = () => { store.set('bs-welcomed', '1'); setWelcome((w) => ({ ...w, open:false })); };
     const showInstall  = () => { setShowHelp(false); setWelcome({ open:true, screen:2 }); };
 
@@ -824,6 +858,7 @@ const Metronome = () => {
     return (
         <main className="page" style={{ background:t.bg, fontFamily:INTER, transition:'background 0.4s' }}>
             <div style={{ width:'100%', maxWidth:348 }}>
+                {countCard && welcomed && !welcome.open && <CountCard kind={countCard} onChoose={chooseCount} t={t}/>}
                 <div style={{ background:t.cardBg, backdropFilter:'blur(28px)', WebkitBackdropFilter:'blur(28px)', border:'1px solid ' + t.cardBorder, borderRadius:20, boxShadow:t.cardShadow, padding:24, transition:'background 0.3s, border-color 0.3s' }}>
 
                     {/* Header */}
@@ -1070,7 +1105,11 @@ const Metronome = () => {
                     <P>This one started as a challenge from musician friends: make a metronome that doesn't suck. No ads, no sign-up, no silly fees, just a good click.</P>
                     <P last>More of our apps, and the studio behind them, at <a href="https://bitscribbles.com" target="_blank" rel="noopener noreferrer" style={{ color:t.link }}>bitscribbles.com</a>.</P>
                 </Section>
-                <Section t={t} title="Private by Design">No account, no ads, no tracking, and nothing is sent anywhere. Your presets and settings are remembered in this browser only.</Section>
+                <Section t={t} title="Private by Design">
+                    <P>No account, no ads, no tracking. Your presets and settings are remembered in this browser only.</P>
+                    <P>{counter.ask ? 'If you say yes, this device' : 'Once a month, this device'} adds one to a total{counter.ask ? ' once a month' : ''}, so we know how many use Metronome and in which countries. It sends the app’s name, your time zone (we keep only the country) and whether it’s the first time. Nothing about you or what you play. <a href="https://bitscribbles.com/privacy" target="_blank" rel="noopener noreferrer" style={{ color:t.link }}>Privacy</a></P>
+                    <Toggle t={t} on={countOn} onToggle={() => chooseCount(!countOn)} label="COUNT THIS DEVICE"/>
+                </Section>
                 <Section t={t} title="Disclaimer">Provided as is, for practice, without warranty. For professional recording, use your studio's own clock.</Section>
                 <Section t={t} title="Support">
                     <P>Ideas, problems, a feature you'd like: write any time.</P>
